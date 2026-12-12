@@ -78,7 +78,7 @@
       const grid = document.getElementById("tenantGrid");
       grid.innerHTML = data.tenants.map((tenant) => `
         <a class="card tenant-card" href="./menu.html?tenant=${encodeURIComponent(tenant.id)}">
-          <img class="card-cover" src="${tenant.menu[0].gambar}" alt="${escapeHtml(tenant.nama)}">
+          <img class="card-cover" src="${tenant.gambar || tenant.menu[0].gambar}" alt="${escapeHtml(tenant.nama)}">
           <div class="card-body">
             <h3>${escapeHtml(tenant.nama)}</h3>
             <p class="muted">${escapeHtml(tenant.kategori)}</p>
