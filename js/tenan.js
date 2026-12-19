@@ -28,7 +28,8 @@
 
   function renderHeader() {
     applyTheme();
-    header.innerHTML = `<div class="container header-inner"><a class="brand" href="./index.html"><span class="brand-mark">KR</span><span>Kantin Sudut Rasa</span></a><div class="header-actions"><a class="ghost-button" style="display:grid;place-items:center" href="./tenan.html">Tenan</a><button class="icon-button" id="tenantTheme">Mode gelap</button></div></div>`;
+    // Header staf hanya menyediakan navigasi kembali, bukan tautan khusus pembeli.
+    header.innerHTML = `<div class="container header-inner"><a class="brand" href="./index.html"><span class="brand-mark">KR</span><span>Kantin Sudut Rasa</span></a><div class="header-actions"><a class="ghost-button" style="display:grid;place-items:center" href="./index.html">Kembali ke utama</a><button class="icon-button" id="tenantTheme">Mode gelap</button></div></div>`;
     document.getElementById("tenantTheme").textContent = D.ambilTema() === "gelap" ? "Mode terang" : "Mode gelap";
     document.getElementById("tenantTheme").addEventListener("click", () => {
       D.simpanTema(D.ambilTema() === "gelap" ? "terang" : "gelap");

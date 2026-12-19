@@ -28,6 +28,7 @@
 
   function renderHeader() {
     applyTheme();
+    const isStaf = document.body.dataset.halaman === "staf";
     header.innerHTML = `
       <div class="container header-inner">
         <a class="brand" href="./index.html">
@@ -38,7 +39,7 @@
   <span>Kantin Sudut Rasa</span>
 </a>
         <div class="header-actions">
-          <a class="ghost-button" style="display:grid;place-items:center" href="./status.html" title="Status pesanan">Pesanan</a>
+          ${isStaf ? `<a class="ghost-button" style="display:grid;place-items:center" href="./index.html">Kembali ke utama</a>` : `<a class="ghost-button" style="display:grid;place-items:center" href="./status.html" title="Status pesanan">Pesanan</a>`}
           <button class="icon-button" id="themeToggle" aria-label="Ganti mode gelap">${D.ambilTema() === "gelap" ? "Terang" : "Gelap"}</button>
         </div>
       </div>`;
@@ -53,6 +54,8 @@
   function renderFloatingCart() {
     const old = document.querySelector(".floating-cart");
     if (old) old.remove();
+    // Keranjang pembeli tidak boleh dibuat pada halaman yang ditandai sebagai staf.
+    if (document.body.dataset.halaman === "staf") return;
     if (!D.jumlahKeranjang()) return;
     const cartButton = document.createElement("a");
     cartButton.href = "./keranjang.html";
