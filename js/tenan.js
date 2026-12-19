@@ -148,7 +148,11 @@
       { title: "Selesai", status: "Selesai" }
     ];
     document.getElementById("tenantContent").innerHTML = `<div class="tenant-board">${columns.map((column) => {
-      const cards = rows.filter((row) => tenantStatus(row.tenant.status) === column.status);
+      let cards = todayRows
+        .filter((row) => tenantStatus(row.tenant.status) === column.status)
+        .sort((a, b) => new Date(b.dibuatPada) - new Date(a.dibuatPada));
+      // Kolom selesai hanya menampilkan pesanan hari ini dan 10 pesanan terbaru.
+      if (column.status === "Selesai") cards = cards.slice(0, 10);
       return `<section class="tenant-column"><h2>${column.title} <span>${cards.length}</span></h2>${cards.map((row) => cardHtml(row)).join("") || '<p class="muted tenant-empty">Tidak ada pesanan</p>'}</section>`;
     }).join("")}</div>`;
     document.querySelectorAll(".tenant-new").forEach((badge) => {
@@ -176,7 +180,10 @@
     const data = await D.getMenu();
     const tenant = data.tenants.find((item) => item.id === activeTenantId);
     document.getElementById("tenantSummary").innerHTML = "";
-    document.getElementById("tenantContent").innerHTML = `<div class="tenant-menu-toolbar"><button class="primary tenant-big" id="addMenu">Tambah menu</button></div><div class="tenant-menu-list">${tenant.menu.map((menu) => `<article class="card tenant-menu-row"><div><strong>${escapeHtml(menu.nama)}</strong><div class="muted">${escapeHtml(menu.kategori)} • ${formatRupiah(menu.harga)}</div></div><div class="tenant-menu-actions"><button class="secondary menu-toggle" data-id="${menu.id}">${menu.tersedia === false ? "Tersedia" : "Habis"}</button><button class="secondary menu-price" data-id="${menu.id}">Ubah harga</button><button class="danger-button menu-delete" data-id="${menu.id}">Hapus</button></div></article>`).join("")}</div>`;
+    document.getElementById("tenantContent").innerHTML = `<div class="tenant-menu-toolbar"><button class="primary tenant-big" id="addMenu">Tambah menu</button></div><div class="tenant-menu-list menu-grid">${tenant.menu.map((menu) => `<article class="card menu-card tenant-menu-row ${menu.tersedia === false ? "menu-habis" : ""}">
+      ${menu.gambar ? `<img class="card-cover menu-card-photo" src="${menu.gambar}" alt="${escapeHtml(menu.nama)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;card-cover menu-card-photo menu-photo-fallback&quot; role=&quot;img&quot; aria-label=&quot;Foto tidak tersedia&quot;><span>${escapeHtml(menu.nama.charAt(0).toUpperCase())}</span></div>'">` : `<div class="card-cover menu-card-photo menu-photo-fallback" role="img" aria-label="Foto ${escapeHtml(menu.nama)} tidak tersedia"><span>${escapeHtml(menu.nama.charAt(0).toUpperCase())}</span></div>`}
+      <div class="card-body"><span class="badge">${escapeHtml(menu.kategori)}</span><h3>${escapeHtml(menu.nama)}</h3><strong>${formatRupiah(menu.harga)}</strong><div class="tenant-menu-actions"><button class="secondary menu-toggle" data-id="${menu.id}">${menu.tersedia === false ? "Tersedia" : "Habis"}</button><button class="secondary menu-price" data-id="${menu.id}">Ubah harga</button><button class="danger-button menu-delete" data-id="${menu.id}">Hapus</button></div></div>
+    </article>`).join("")}</div>`;
     document.getElementById("addMenu").addEventListener("click", async () => {
       const nama = prompt("Nama menu:");
       if (!nama) return;

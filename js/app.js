@@ -57,13 +57,24 @@
     // Keranjang pembeli tidak boleh dibuat pada halaman yang ditandai sebagai staf.
     if (document.body.dataset.halaman === "staf") return;
     if (!D.jumlahKeranjang()) return;
-    const cartButton = document.createElement("a");
-    cartButton.href = "./keranjang.html";
-    cartButton.className = "floating-cart";
-    cartButton.innerHTML = `
-      <span><strong>Keranjang</strong><br><small>${D.jumlahKeranjang()} item - ${formatRupiah(D.totalKeranjang())}</small></span>
-      <span class="cart-count">${D.jumlahKeranjang()}</span>`;
-    document.body.appendChild(cartButton);
+    const bar = document.createElement("div");
+    bar.className = "floating-cart";
+    bar.innerHTML = `<div class="container floating-cart-inner"><span class="floating-cart-copy"><strong>${D.jumlahKeranjang()} item • ${formatRupiah(D.totalKeranjang())}</strong><small>Lihat pesanan di keranjang</small></span><a class="floating-cart-link" href="./keranjang.html">Lihat keranjang</a></div>`;
+    document.body.appendChild(bar);
+  }
+
+  function tampilkanToast(pesan) {
+    let toast = document.querySelector(".toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.className = "toast";
+      toast.setAttribute("role", "status");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = pesan;
+    toast.classList.add("show");
+    window.clearTimeout(tampilkanToast.timer);
+    tampilkanToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
   }
 
   window.addEventListener("storage", () => {
@@ -81,11 +92,11 @@
       const grid = document.getElementById("tenantGrid");
       grid.innerHTML = data.tenants.map((tenant) => `
         <a class="card tenant-card" href="./menu.html?tenant=${encodeURIComponent(tenant.id)}">
-          <img class="card-cover" src="${tenant.gambar || tenant.menu[0].gambar}" alt="${escapeHtml(tenant.nama)}">
+          ${tenant.gambar ? `<img class="card-cover tenant-card-image" src="${tenant.gambar}" alt="${escapeHtml(tenant.nama)}">` : ""}
           <div class="card-body">
-            <h3>${escapeHtml(tenant.nama)}</h3>
+            <div class="tenant-card-head"><span class="tenant-initial">${escapeHtml((tenant.nama || "?").charAt(0).toUpperCase())}</span><h3>${escapeHtml(tenant.nama)}</h3></div>
             <p class="muted">${escapeHtml(tenant.kategori)}</p>
-            <span class="badge">${tenant.menu.length} menu</span>
+            <div class="tenant-card-meta"><span class="badge open-badge">Buka</span><span class="muted">${tenant.menu.length} menu</span></div>
           </div>
         </a>`).join("");
     } catch (error) {
@@ -114,38 +125,74 @@
             <option value="over20">Di atas Rp 20.000</option>
           </select>
         </div>
+        <div class="category-chips" id="categoryChips" aria-label="Kategori menu"></div>
         <div class="menu-grid" id="menuGrid"></div>`;
       const grid = document.getElementById("menuGrid");
       const search = document.getElementById("searchMenu");
       const filter = document.getElementById("priceFilter");
+      const chips = document.getElementById("categoryChips");
+      let kategoriAktif = "Semua";
+      const kategori = ["Semua", ...new Set(tenant.menu.map((menu) => menu.kategori).filter(Boolean))];
+      chips.innerHTML = kategori.map((nama) => `<button class="category-chip ${nama === "Semua" ? "active" : ""}" data-category="${escapeHtml(nama)}">${escapeHtml(nama)}</button>`).join("");
+      chips.querySelectorAll(".category-chip").forEach((button) => {
+        button.addEventListener("click", () => {
+          kategoriAktif = button.dataset.category;
+          chips.querySelectorAll(".category-chip").forEach((chip) => chip.classList.toggle("active", chip === button));
+          draw();
+        });
+      });
+
+      function menuControls(menu) {
+        const cartItem = D.ambilKeranjang().find((item) => item.id === menu.id);
+        if (!cartItem) return `<button class="primary add-button" data-id="${menu.id}">Tambah</button>`;
+        return `<div class="qty-actions"><button class="menu-minus" data-id="${menu.id}" aria-label="Kurangi ${escapeHtml(menu.nama)}">−</button><strong>${cartItem.qty}</strong><button class="menu-plus" data-id="${menu.id}" aria-label="Tambah ${escapeHtml(menu.nama)}">+</button></div>`;
+      }
 
       function draw() {
         const term = search.value.trim().toLowerCase();
         const range = filter.value;
         const menus = tenant.menu.filter((menu) => {
           const matchText = `${menu.nama} ${menu.kategori}`.toLowerCase().includes(term);
+          const matchCategory = kategoriAktif === "Semua" || menu.kategori === kategoriAktif;
           const matchPrice = range === "all" ||
             (range === "under15" && menu.harga < 15000) ||
             (range === "15to20" && menu.harga >= 15000 && menu.harga <= 20000) ||
             (range === "over20" && menu.harga > 20000);
-          return matchText && matchPrice;
+          return matchText && matchCategory && matchPrice;
         });
+        // Susun kartu secara vertikal agar foto dan teks tetap konsisten.
         grid.innerHTML = menus.length ? menus.map((menu) => `
           <article class="card menu-card ${menu.tersedia === false ? "menu-habis" : ""}">
-            ${menu.gambar ? `<img class="card-cover" src="${menu.gambar}" alt="${escapeHtml(menu.nama)}">` : `<div class="card-cover"></div>`}
+            ${menu.gambar ? `<img class="card-cover menu-card-photo" src="${menu.gambar}" alt="${escapeHtml(menu.nama)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;card-cover menu-card-photo menu-photo-fallback&quot; role=&quot;img&quot; aria-label=&quot;Foto tidak tersedia&quot;><span>${escapeHtml(menu.nama.charAt(0).toUpperCase())}</span></div>'">` : `<div class="card-cover menu-card-photo menu-photo-fallback" role="img" aria-label="Foto ${escapeHtml(menu.nama)} tidak tersedia"><span>${escapeHtml(menu.nama.charAt(0).toUpperCase())}</span></div>`}
             <div class="card-body">
               <span class="badge">${escapeHtml(menu.kategori)}</span>
               <h3>${escapeHtml(menu.nama)}</h3>
-              <div class="menu-card-actions"><span class="price">${formatRupiah(menu.harga)}</span>${menu.tersedia === false ? `<button class="primary" disabled>Habis</button>` : `<button class="primary add-button" data-id="${menu.id}">Tambah</button>`}</div>
+              <div class="menu-card-actions"><span class="price">${formatRupiah(menu.harga)}</span>${menu.tersedia === false ? `<button class="primary" disabled>Habis</button>` : menuControls(menu)}</div>
             </div>
-          </article>`).join("") : `<div class="card empty" style="grid-column:1/-1">Menu tidak ditemukan.</div>`;
+          </article>`).join("") : `<div class="card empty" style="grid-column:1/-1"><span class="empty-icon">🔎</span><strong>Menu tidak ditemukan</strong><p class="muted">Coba kata kunci atau kategori lain.</p></div>`;
         grid.querySelectorAll(".add-button").forEach((button) => {
           button.addEventListener("click", () => {
             const menu = tenant.menu.find((item) => item.id === button.dataset.id);
             D.tambahKeKeranjang(menu, tenant);
             renderFloatingCart();
-            button.textContent = "Ditambah";
-            setTimeout(() => { button.textContent = "Tambah"; }, 700);
+            tampilkanToast(`${menu.nama} ditambahkan ke keranjang`);
+            draw();
+          });
+        });
+        grid.querySelectorAll(".menu-minus").forEach((button) => {
+          button.addEventListener("click", () => {
+            D.ubahQtyKeranjang(button.dataset.id, -1);
+            renderFloatingCart();
+            draw();
+          });
+        });
+        grid.querySelectorAll(".menu-plus").forEach((button) => {
+          button.addEventListener("click", () => {
+            const menu = tenant.menu.find((item) => item.id === button.dataset.id);
+            D.tambahKeKeranjang(menu, tenant);
+            renderFloatingCart();
+            tampilkanToast(`${menu.nama} ditambahkan ke keranjang`);
+            draw();
           });
         });
       }
@@ -160,7 +207,7 @@
   function renderCart() {
     const cart = D.ambilKeranjang();
     if (!cart.length) {
-      app.innerHTML = `<div class="card empty"><h2>Keranjang masih kosong</h2><p class="muted">Pilih makanan dari satu atau beberapa tenan.</p><a class="primary" style="display:inline-grid;place-items:center" href="./index.html">Cari tenan</a></div>`;
+      app.innerHTML = `<div class="card empty"><span class="empty-icon">🛒</span><h2>Keranjang masih kosong</h2><p class="muted">Pilih makanan dari satu atau beberapa tenan.</p><a class="primary" style="display:inline-grid;place-items:center" href="./index.html">Cari tenan</a></div>`;
       return;
     }
     const grouped = {};
@@ -267,7 +314,7 @@
     }
 
     if (!D.ambilKeranjang().length) {
-      app.innerHTML = `<div class="card empty"><h2>Keranjang kosong</h2><a class="primary" style="display:inline-grid;place-items:center" href="./index.html">Pilih makanan</a></div>`;
+      app.innerHTML = `<div class="card empty"><span class="empty-icon">🛒</span><h2>Keranjang kosong</h2><p class="muted">Tambahkan menu favorit sebelum lanjut bayar.</p><a class="primary" style="display:inline-grid;place-items:center" href="./index.html">Pilih makanan</a></div>`;
       return;
     }
     app.innerHTML = `
@@ -304,6 +351,8 @@
       <div class="checkout-box card" style="padding:20px">
         <span class="badge">Pembayaran QRIS Simulasi</span>
         <h1>Scan untuk membayar</h1>
+        <p class="muted">Kode pesanan</p>
+        <div class="order-code">${escapeHtml(order.kode)}</div>
         <div class="qr-box" id="qrcode"></div>
         <p>${escapeHtml(order.id)} • <strong>${formatRupiah(order.total)}</strong></p>
         <div class="countdown" id="countdown">05:00</div>
@@ -360,7 +409,7 @@
       const orderId = params().get("order");
       let order = orderId ? D.ambilPesananById(orderId) : D.ambilPesanan()[0];
       if (!order) {
-        app.innerHTML = `<div class="card empty"><h2>Belum ada pesanan</h2><a class="primary" style="display:inline-grid;place-items:center" href="./index.html">Mulai pesan</a></div>`;
+        app.innerHTML = `<div class="card empty"><span class="empty-icon">🍽️</span><h2>Belum ada pesanan</h2><p class="muted">Pesanan yang dibuat akan tampil di sini.</p><a class="primary" style="display:inline-grid;place-items:center" href="./index.html">Mulai pesan</a></div>`;
         return;
       }
       app.innerHTML = `
@@ -368,14 +417,15 @@
         ${order.statusBayar === "menunggu_bayar" ? `<div class="card" style="padding:14px;margin-bottom:14px"><strong>Menunggu pembayaran</strong><span class="muted"> - Pesanan belum dikirim ke tenan.</span></div>` : ""}
         ${order.statusBayar === "dibatalkan" ? `<div class="card" style="padding:14px;margin-bottom:14px"><strong>Pesanan dibatalkan</strong></div>` : ""}
         ${order.tenan.map((tenant) => {
-          const statuses = ["Menunggu bayar", "Dibayar", "Diproses", "Siap", "Selesai"];
-          const active = tenant.status === "Menunggu bayar" ? 0 : statuses.indexOf(tenant.status);
+          const statuses = ["Dibayar", "Diproses", "Siap", "Selesai"];
+          const statusIndex = statuses.indexOf(tenant.status === "Dibayar" ? "Dibayar" : tenant.status);
+          const active = tenant.status === "Menunggu bayar" ? -1 : statusIndex;
           return `<section class="card status-card">
             <div class="card-body">
               <h3>${escapeHtml(tenant.tenantNama)}</h3>
               ${tenant.item.map((item) => `<p class="muted">${item.qty} × ${escapeHtml(item.nama)}</p>`).join("")}
               ${tenant.catatan ? `<p><strong>Catatan:</strong> ${escapeHtml(tenant.catatan)}</p>` : ""}
-              <div class="status-line">${statuses.map((status, index) => `<div class="status-step ${index <= active ? "active" : ""}">${status}</div>`).join("")}</div>
+              <div class="status-stepper">${statuses.map((status, index) => `<div class="status-step ${index <= active ? "active" : ""}"><span class="status-dot">${index + 1}</span><span>${status}</span></div>`).join("")}</div>
             </div>
           </section>`;
         }).join("")}`;
@@ -467,7 +517,7 @@
           </div>
           ${rincianPesanan(order)}
           ${tabAktif === "aktif" ? `<div class="cashier-actions"><button class="danger-button cancel-cash" data-id="${order.id}">Batalkan</button><button class="primary confirm-cash" data-id="${order.id}">Konfirmasi Bayar</button></div>` : ""}
-        </article>`).join("") : `<div class="empty muted">${tabAktif === "qris" ? "Tidak ada pesanan QRIS yang menunggu." : tabAktif === "riwayat" ? "Belum ada riwayat hari ini." : "Tidak ada pesanan tunai yang menunggu."}</div>`;
+        </article>`).join("") : `<div class="empty"><span class="empty-icon">📋</span><strong>${tabAktif === "qris" ? "Tidak ada pesanan QRIS yang menunggu." : tabAktif === "riwayat" ? "Belum ada riwayat hari ini." : "Tidak ada pesanan tunai yang menunggu."}</strong></div>`;
       list.querySelectorAll(".confirm-cash").forEach((button) => {
         button.addEventListener("click", () => {
           const order = D.ambilPesananById(button.dataset.id);
