@@ -5,7 +5,7 @@
       "nama": "Warung Barokah",
       "pin": "1234",
       "kategori": "Masakan Nusantara",
-      "gambar": "https://img.mbizmarket.co.id/company/thumbs/343x343/2023/05/31/9f4ed0c7a94ddf09835d4302b3958938.jpg",
+      "gambar": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9UAQsz39V995JvCXkcwAvJfLUNYujrwK8qwbg95SYD-0c3FHA580z1ZEy&s=10",
       "menu": [
         {"id":"barokah-nasi-goreng","nama":"Nasi Goreng Spesial","harga":18000,"kategori":"Makanan","gambar":"https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600&auto=format&fit=crop"},
         {"id":"barokah-ayam-bakar","nama":"Ayam Bakar Madu","harga":22000,"kategori":"Makanan","gambar":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJ1jEOC8RPLX-MwDDfP8BJMcA2UIP3V_NeW2DnLPpG8SozZiZHZrI2R_RB&s=10"},
