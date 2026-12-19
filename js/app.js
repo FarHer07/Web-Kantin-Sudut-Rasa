@@ -128,12 +128,12 @@
           return matchText && matchPrice;
         });
         grid.innerHTML = menus.length ? menus.map((menu) => `
-          <article class="card menu-card">
+          <article class="card menu-card ${menu.tersedia === false ? "menu-habis" : ""}">
             ${menu.gambar ? `<img class="card-cover" src="${menu.gambar}" alt="${escapeHtml(menu.nama)}">` : `<div class="card-cover"></div>`}
             <div class="card-body">
               <span class="badge">${escapeHtml(menu.kategori)}</span>
               <h3>${escapeHtml(menu.nama)}</h3>
-              <div class="menu-card-actions"><span class="price">${formatRupiah(menu.harga)}</span><button class="primary add-button" data-id="${menu.id}">Tambah</button></div>
+              <div class="menu-card-actions"><span class="price">${formatRupiah(menu.harga)}</span>${menu.tersedia === false ? `<button class="primary" disabled>Habis</button>` : `<button class="primary add-button" data-id="${menu.id}">Tambah</button>`}</div>
             </div>
           </article>`).join("") : `<div class="card empty" style="grid-column:1/-1">Menu tidak ditemukan.</div>`;
         grid.querySelectorAll(".add-button").forEach((button) => {

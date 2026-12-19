@@ -6,6 +6,8 @@
   const THEME_KEY = "kantin_theme";
   const CUSTOMER_KEY = "kantin_customer";
   const NOTES_KEY = "kantin_notes";
+  const MENU_OVERRIDES_KEY = "kantin_menu_overrides";
+  const TENANT_KEY = "kantin_selected_tenant";
   let menuCache = null;
 
   function read(key, fallback) {
@@ -23,11 +25,83 @@
   }
 
   async function getMenu() {
-    if (menuCache) return menuCache;
-    const response = await fetch("./menu.json");
-    if (!response.ok) throw new Error("Data menu tidak dapat dimuat");
-    menuCache = await response.json();
-    return menuCache;
+    if (!menuCache) {
+      const response = await fetch("./menu.json");
+      if (!response.ok) throw new Error("Data menu tidak dapat dimuat");
+      menuCache = await response.json();
+    }
+    const overrides = ambilOverrideMenu();
+    const data = JSON.parse(JSON.stringify(menuCache));
+    data.tenants.forEach((tenant) => {
+      const override = overrides[tenant.id] || {};
+      const deleted = override.hapus || [];
+      tenant.menu = tenant.menu
+        .filter((menu) => !deleted.includes(menu.id))
+        .map((menu) => ({
+          ...menu,
+          tersedia: menu.tersedia !== false,
+          ...(override.ubah && override.ubah[menu.id] ? override.ubah[menu.id] : {})
+        }));
+      (override.tambah || []).forEach((menu) => tenant.menu.push({ tersedia: true, ...menu }));
+    });
+    return data;
+  }
+
+  function ambilOverrideMenu() {
+    return read(MENU_OVERRIDES_KEY, {});
+  }
+
+  function simpanOverrideMenu(overrides) {
+    write(MENU_OVERRIDES_KEY, overrides);
+  }
+
+  function ubahMenuTenan(tenantId, menuId, perubahan) {
+    const overrides = ambilOverrideMenu();
+    overrides[tenantId] = overrides[tenantId] || { ubah: {}, hapus: [], tambah: [] };
+    const tenantOverride = overrides[tenantId];
+    const added = (tenantOverride.tambah || []).find((menu) => menu.id === menuId);
+    if (added) Object.assign(added, perubahan);
+    else {
+      tenantOverride.ubah = tenantOverride.ubah || {};
+      tenantOverride.ubah[menuId] = { ...(tenantOverride.ubah[menuId] || {}), ...perubahan };
+    }
+    simpanOverrideMenu(overrides);
+  }
+
+  function tambahMenuTenan(tenantId, menu) {
+    const overrides = ambilOverrideMenu();
+    overrides[tenantId] = overrides[tenantId] || { ubah: {}, hapus: [], tambah: [] };
+    overrides[tenantId].tambah = overrides[tenantId].tambah || [];
+    overrides[tenantId].tambah.push({
+      id: menu.id || tenantId + "-menu-" + Date.now(),
+      nama: menu.nama,
+      harga: Number(menu.harga),
+      kategori: menu.kategori || "Lainnya",
+      gambar: menu.gambar || "",
+      tersedia: menu.tersedia !== false
+    });
+    simpanOverrideMenu(overrides);
+  }
+
+  function hapusMenuTenan(tenantId, menuId) {
+    const overrides = ambilOverrideMenu();
+    overrides[tenantId] = overrides[tenantId] || { ubah: {}, hapus: [], tambah: [] };
+    const tenantOverride = overrides[tenantId];
+    const addedIndex = (tenantOverride.tambah || []).findIndex((menu) => menu.id === menuId);
+    if (addedIndex >= 0) tenantOverride.tambah.splice(addedIndex, 1);
+    else {
+      tenantOverride.hapus = tenantOverride.hapus || [];
+      if (!tenantOverride.hapus.includes(menuId)) tenantOverride.hapus.push(menuId);
+    }
+    simpanOverrideMenu(overrides);
+  }
+
+  function ambilTenanTerpilih() {
+    return read(TENANT_KEY, "");
+  }
+
+  function simpanTenanTerpilih(tenantId) {
+    write(TENANT_KEY, tenantId);
   }
 
   function ambilKeranjang() {
@@ -245,6 +319,13 @@
     simpanCatatanTenan,
     ambilPesananTunaiMenunggu,
     ambilTema,
-    simpanTema
+    simpanTema,
+    ambilOverrideMenu,
+    simpanOverrideMenu,
+    ubahMenuTenan,
+    tambahMenuTenan,
+    hapusMenuTenan,
+    ambilTenanTerpilih,
+    simpanTenanTerpilih
   };
 })();

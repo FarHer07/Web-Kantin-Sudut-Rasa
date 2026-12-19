@@ -3,11 +3,12 @@
     {
       "id": "barokah",
       "nama": "Warung Barokah",
+      "pin": "1234",
       "kategori": "Masakan Nusantara",
       "gambar": "https://img.mbizmarket.co.id/company/thumbs/343x343/2023/05/31/9f4ed0c7a94ddf09835d4302b3958938.jpg",
       "menu": [
         {"id":"barokah-nasi-goreng","nama":"Nasi Goreng Spesial","harga":18000,"kategori":"Makanan","gambar":"https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600&auto=format&fit=crop"},
-        {"id":"barokah-ayam-bakar","nama":"Ayam Bakar Madu","harga":22000,"kategori":"Makanan","gambar":"https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=600&auto=format&fit=crop"},
+        {"id":"barokah-ayam-bakar","nama":"Ayam Bakar Madu","harga":22000,"kategori":"Makanan","gambar":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJ1jEOC8RPLX-MwDDfP8BJMcA2UIP3V_NeW2DnLPpG8SozZiZHZrI2R_RB&s=10"},
         {"id":"barokah-soto","nama":"Soto Ayam","harga":15000,"kategori":"Makanan","gambar":"https://images.unsplash.com/photo-1600891964092-4316c288032e?w=600&auto=format&fit=crop"},
         {"id":"barokah-es-teh","nama":"Es Teh Manis","harga":5000,"kategori":"Minuman","gambar":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4l5Vj5Ol-6kVrwd9xpIvwD4LreFcyIOfxhp4N5K3uGszGoVQbBfELI4q5RUZVB_Ck5SdK6f7uRIPWCuZrbEPGYGF8EFPHIZPkZzQPPzA&s=10"},
         {"id":"barokah-jus","nama":"Jus Alpukat","harga":12000,"kategori":"Minuman","gambar":"https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=600&auto=format&fit=crop"}
@@ -16,6 +17,7 @@
     {
       "id": "rasa",
       "nama": "Dapur Rasa",
+      "pin": "2345",
       "kategori": "Camilan & Cepat Saji",
       "gambar": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvIkbfkz9vi9_6nzqHyPIsRhknYQixcE3HZbwHRvMMm74ItgHbn1LKHqY&s=10",
       "menu": [
@@ -29,6 +31,7 @@
     {
       "id": "sehat",
       "nama": "Kantin Sehat",
+      "pin": "3456",
       "kategori": "Makanan Sehat",
       "gambar": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBuTCh4V_OyyKekmsyMpHeM5dz0B8XQKO7JXgCx5PvBIOlZcW0E3e1GPXO&s=10",
       "menu": [
