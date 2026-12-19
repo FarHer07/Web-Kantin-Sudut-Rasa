@@ -240,9 +240,20 @@
     const order = ambilPesananById(orderId);
     if (!order) return null;
     order.statusBayar = "dibayar";
+    order.dibayarPada = new Date().toISOString();
     order.tenan.forEach((tenant) => {
       tenant.status = "Dibayar";
     });
+    perbaruiPesanan(order);
+    return order;
+  }
+
+  function batalkanPesanan(orderId) {
+    const order = ambilPesananById(orderId);
+    if (!order) return null;
+    // Status dibatalkan dipakai agar pesanan keluar dari daftar aktif kasir.
+    order.statusBayar = "dibatalkan";
+    order.dibatalkanPada = new Date().toISOString();
     perbaruiPesanan(order);
     return order;
   }
@@ -289,6 +300,21 @@
     return ambilPesanan().filter((order) => order.metode === "tunai" && order.statusBayar === "menunggu_bayar");
   }
 
+  function ambilPesananQrisMenunggu() {
+    return ambilPesanan().filter((order) => order.metode === "qris" && order.statusBayar === "menunggu_bayar");
+  }
+
+  function ambilRiwayatTunaiHariIni() {
+    const hariIni = new Date();
+    const tanggalAwal = new Date(hariIni.getFullYear(), hariIni.getMonth(), hariIni.getDate()).getTime();
+    const besok = new Date(hariIni.getFullYear(), hariIni.getMonth(), hariIni.getDate() + 1).getTime();
+    return ambilPesanan().filter((order) => {
+      if (order.metode !== "tunai" || order.statusBayar !== "dibayar") return false;
+      const waktu = new Date(order.dibayarPada || order.dibuatPada).getTime();
+      return waktu >= tanggalAwal && waktu < besok;
+    });
+  }
+
   function ambilTema() {
     return read(THEME_KEY, "terang");
   }
@@ -314,10 +340,13 @@
     ambilPesanan,
     ambilPesananById,
     konfirmasiBayar,
+    batalkanPesanan,
     ubahStatusTenan,
     ambilPesananTenan,
     simpanCatatanTenan,
     ambilPesananTunaiMenunggu,
+    ambilPesananQrisMenunggu,
+    ambilRiwayatTunaiHariIni,
     ambilTema,
     simpanTema,
     ambilOverrideMenu,

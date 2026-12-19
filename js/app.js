@@ -67,7 +67,7 @@
     renderFloatingCart();
     if (page === "cart") renderCart();
     if (page === "pay") renderPay();
-    if (page === "cashier") renderCashier();
+    if (page === "cashier" && typeof window.kasirPerbarui === "function") window.kasirPerbarui();
     if (page === "tenant_staff") renderTenantStaff();
   });
 
@@ -363,6 +363,7 @@
       app.innerHTML = `
         <div class="hero"><div><h1>Status pesanan</h1><p class="muted">Kode ${escapeHtml(order.kode)}${order.pelanggan && order.pelanggan.nama ? ` • a.n. ${escapeHtml(order.pelanggan.nama)}` : ""} • ${escapeHtml(order.metode.toUpperCase())}</p></div></div>
         ${order.statusBayar === "menunggu_bayar" ? `<div class="card" style="padding:14px;margin-bottom:14px"><strong>Menunggu pembayaran</strong><span class="muted"> - Pesanan belum dikirim ke tenan.</span></div>` : ""}
+        ${order.statusBayar === "dibatalkan" ? `<div class="card" style="padding:14px;margin-bottom:14px"><strong>Pesanan dibatalkan</strong></div>` : ""}
         ${order.tenan.map((tenant) => {
           const statuses = ["Menunggu bayar", "Dibayar", "Diproses", "Siap", "Selesai"];
           const active = tenant.status === "Menunggu bayar" ? 0 : statuses.indexOf(tenant.status);
@@ -381,33 +382,113 @@
   }
 
   function renderCashier() {
+    let tabAktif = "aktif";
     app.innerHTML = `
       <div class="hero"><div><h1>Kasir</h1><p class="muted">Konfirmasi pembayaran tunai.</p></div></div>
+      <div class="cashier-tabs" role="tablist">
+        <button class="tenant-tab cashier-tab active" data-tab="aktif">Pesanan aktif</button>
+        <button class="tenant-tab cashier-tab" data-tab="riwayat">Riwayat hari ini</button>
+        <button class="tenant-tab cashier-tab" data-tab="qris">QRIS menunggu</button>
+      </div>
       <input class="field" id="cashierSearch" type="search" placeholder="Cari kode atau nama pemesan">
-      <div class="card mt" id="cashierList"></div>`;
+      <div class="cashier-summary mt" id="cashierSummary"></div>
+      <div class="card mt" id="cashierList"></div>
+      <dialog class="cashier-dialog" id="cashierDialog"><div id="cashierDialogBody"></div></dialog>`;
+
+    function jamMasuk(order) {
+      return order.dibuatPada ? new Date(order.dibuatPada).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-";
+    }
+
+    function subtotalTenan(tenant) {
+      return tenant.item.reduce((total, item) => total + item.harga * item.qty, 0);
+    }
+
+    function rincianPesanan(order) {
+      return order.tenan.map((tenant) => `
+        <section class="cashier-tenant">
+          <div class="cashier-tenant-head"><strong>${escapeHtml(tenant.tenantNama)}</strong><strong>${formatRupiah(subtotalTenan(tenant))}</strong></div>
+          ${tenant.item.map((item) => `<div class="cashier-item">${escapeHtml(item.nama)} <strong>x${item.qty}</strong></div>`).join("")}
+          ${tenant.catatan ? `<div class="cashier-note"><strong>Catatan:</strong> ${escapeHtml(tenant.catatan)}</div>` : ""}
+        </section>`).join("");
+    }
+
+    function dialogKonfirmasi(order, aksi) {
+      const dialog = document.getElementById("cashierDialog");
+      const adalahBatal = aksi === "batal";
+      document.getElementById("cashierDialogBody").innerHTML = `
+        <h2>${adalahBatal ? "Batalkan pesanan?" : "Konfirmasi pembayaran"}</h2>
+        <p><strong>Kode:</strong> ${escapeHtml(order.kode)}</p>
+        <p><strong>Nama pemesan:</strong> ${escapeHtml(order.pelanggan ? order.pelanggan.nama : "-")}</p>
+        ${adalahBatal ? "" : `<p><strong>Total yang diterima:</strong> ${formatRupiah(order.total)}</p>`}
+        <div class="cashier-dialog-actions">
+          <button class="secondary" id="dialogCancel">Batal</button>
+          <button class="${adalahBatal ? "danger-button" : "primary"}" id="dialogYes">${adalahBatal ? "Ya, batalkan pesanan" : "Ya, uang sudah diterima"}</button>
+        </div>`;
+      document.getElementById("dialogCancel").addEventListener("click", () => dialog.close());
+      document.getElementById("dialogYes").addEventListener("click", () => {
+        if (adalahBatal) D.batalkanPesanan(order.id);
+        else D.konfirmasiBayar(order.id);
+        dialog.close();
+        draw();
+      });
+      dialog.showModal();
+    }
+
     function draw() {
       const term = document.getElementById("cashierSearch").value.trim().toLowerCase();
-      const orders = D.ambilPesananTunaiMenunggu().filter((order) => {
+      const search = (orders) => orders.filter((order) => {
         const kodeMatch = String(order.kode || "").toLowerCase().includes(term);
         const namaMatch = order.pelanggan && String(order.pelanggan.nama || "").toLowerCase().includes(term);
         return kodeMatch || namaMatch;
       });
+      let orders = [];
+      if (tabAktif === "aktif") orders = search(D.ambilPesananTunaiMenunggu());
+      if (tabAktif === "qris") orders = search(D.ambilPesananQrisMenunggu());
+      if (tabAktif === "riwayat") orders = search(D.ambilRiwayatTunaiHariIni());
+
+      const summary = document.getElementById("cashierSummary");
+      if (tabAktif === "riwayat") {
+        const riwayat = D.ambilRiwayatTunaiHariIni();
+        const total = riwayat.reduce((sum, order) => sum + order.total, 0);
+        summary.innerHTML = `<div class="card"><strong>${riwayat.length}</strong><span>Pesanan dikonfirmasi</span></div><div class="card"><strong>${formatRupiah(total)}</strong><span>Total tunai diterima</span></div>`;
+      } else {
+        summary.innerHTML = "";
+      }
+
       const list = document.getElementById("cashierList");
       list.innerHTML = orders.length ? orders.map((order) => `
-        <div class="staff-row">
-          <div><strong>Kode ${escapeHtml(order.kode)}</strong>
-            ${order.pelanggan ? `<br><span class="muted">${escapeHtml(order.pelanggan.nama)} • ${escapeHtml(order.pelanggan.kontak)}</span>` : ""}
-            <br><span class="muted">${formatRupiah(order.total)} • ${order.tenan.length} tenan</span></div>
-          <button class="primary confirm-cash" data-id="${order.id}">Konfirmasi Bayar</button>
-        </div>`).join("") : `<div class="empty muted">Tidak ada pesanan tunai yang menunggu.</div>`;
+        <article class="cashier-order">
+          <div class="cashier-order-head">
+            <div><strong>Kode ${escapeHtml(order.kode)}</strong><br><span class="muted">${escapeHtml(order.pelanggan ? order.pelanggan.nama : "-")} • ${jamMasuk(order)}</span></div>
+            <strong>${formatRupiah(order.total)}</strong>
+          </div>
+          ${rincianPesanan(order)}
+          ${tabAktif === "aktif" ? `<div class="cashier-actions"><button class="danger-button cancel-cash" data-id="${order.id}">Batalkan</button><button class="primary confirm-cash" data-id="${order.id}">Konfirmasi Bayar</button></div>` : ""}
+        </article>`).join("") : `<div class="empty muted">${tabAktif === "qris" ? "Tidak ada pesanan QRIS yang menunggu." : tabAktif === "riwayat" ? "Belum ada riwayat hari ini." : "Tidak ada pesanan tunai yang menunggu."}</div>`;
       list.querySelectorAll(".confirm-cash").forEach((button) => {
         button.addEventListener("click", () => {
-          D.konfirmasiBayar(button.dataset.id);
-          draw();
+          const order = D.ambilPesananById(button.dataset.id);
+          if (order) dialogKonfirmasi(order, "bayar");
+        });
+      });
+      list.querySelectorAll(".cancel-cash").forEach((button) => {
+        button.addEventListener("click", () => {
+          const order = D.ambilPesananById(button.dataset.id);
+          if (order) dialogKonfirmasi(order, "batal");
         });
       });
     }
+    app.querySelectorAll(".cashier-tab").forEach((button) => {
+      button.addEventListener("click", () => {
+        tabAktif = button.dataset.tab;
+        app.querySelectorAll(".cashier-tab").forEach((tab) => tab.classList.toggle("active", tab === button));
+        draw();
+      });
+    });
     document.getElementById("cashierSearch").addEventListener("input", draw);
+    window.kasirPerbarui = draw;
+    // Pembaruan berkala menjaga daftar kasir tetap terbaru tanpa reload.
+    setInterval(draw, 3000);
     draw();
   }
 

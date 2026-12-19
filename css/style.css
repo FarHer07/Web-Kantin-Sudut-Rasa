@@ -256,6 +256,26 @@ textarea.field { min-height: 82px; resize: vertical; }
 .tenant-menu-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: end; }
 .tenant-menu-actions button { min-height: 48px; }
 
+.cashier-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.cashier-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cashier-summary .card { padding: 14px; display: grid; }
+.cashier-summary strong { font-size: 21px; }
+.cashier-summary span { color: var(--muted); }
+.cashier-order { padding: 16px; border-bottom: 1px solid var(--border); }
+.cashier-order:last-child { border-bottom: 0; }
+.cashier-order-head { display: flex; justify-content: space-between; gap: 12px; }
+.cashier-tenant { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+.cashier-tenant-head { display: flex; justify-content: space-between; gap: 12px; }
+.cashier-item { color: var(--muted); margin-top: 5px; }
+.cashier-item strong { color: var(--text); }
+.cashier-note { background: var(--green-soft); border-radius: 10px; padding: 8px; margin-top: 8px; }
+.cashier-actions { display: flex; justify-content: end; gap: 8px; margin-top: 14px; }
+.cashier-actions button { min-height: 48px; }
+.cashier-dialog { width: min(520px, calc(100% - 32px)); border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); padding: 20px; box-shadow: var(--shadow); }
+.cashier-dialog::backdrop { background: rgba(0,0,0,.45); }
+.cashier-dialog-actions { display: flex; justify-content: end; gap: 8px; margin-top: 18px; }
+.cashier-dialog-actions button { min-height: 48px; }
+
 @media (max-width: 760px) {
   .tenant-top { align-items: stretch; flex-direction: column; }
   .tenant-top label { min-width: 0; }
@@ -264,4 +284,7 @@ textarea.field { min-height: 82px; resize: vertical; }
   .tenant-menu-row { align-items: stretch; flex-direction: column; }
   .tenant-menu-actions { justify-content: start; }
   .tenant-menu-actions button { flex: 1; }
+  .cashier-summary { grid-template-columns: 1fr; }
+  .cashier-actions, .cashier-dialog-actions { flex-direction: column-reverse; }
+  .cashier-actions button, .cashier-dialog-actions button { width: 100%; }
 }
