@@ -17,6 +17,27 @@
     })[char]);
   }
 
+  function pasangFotoMenu(slot, menu) {
+    slot.replaceChildren();
+    if (!menu.gambar) {
+      const fallback = document.createElement("div");
+      fallback.className = "card-cover menu-card-photo menu-photo-fallback";
+      fallback.setAttribute("role", "img");
+      fallback.setAttribute("aria-label", `Foto ${menu.nama} tidak tersedia`);
+      fallback.textContent = String(menu.nama || "?").charAt(0).toUpperCase();
+      slot.appendChild(fallback);
+      return;
+    }
+    const image = document.createElement("img");
+    image.className = "card-cover menu-card-photo";
+    image.alt = menu.nama;
+    image.loading = "lazy";
+    image.referrerPolicy = "no-referrer";
+    image.onerror = () => pasangFotoMenu(slot, { ...menu, gambar: "" });
+    image.src = menu.gambar;
+    slot.appendChild(image);
+  }
+
   function params() {
     return new URLSearchParams(window.location.search);
   }
@@ -163,13 +184,16 @@
         // Susun kartu secara vertikal agar foto dan teks tetap konsisten.
         grid.innerHTML = menus.length ? menus.map((menu) => `
           <article class="card menu-card ${menu.tersedia === false ? "menu-habis" : ""}">
-            ${menu.gambar ? `<img class="card-cover menu-card-photo" src="${menu.gambar}" alt="${escapeHtml(menu.nama)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;card-cover menu-card-photo menu-photo-fallback&quot; role=&quot;img&quot; aria-label=&quot;Foto tidak tersedia&quot;><span>${escapeHtml(menu.nama.charAt(0).toUpperCase())}</span></div>'">` : `<div class="card-cover menu-card-photo menu-photo-fallback" role="img" aria-label="Foto ${escapeHtml(menu.nama)} tidak tersedia"><span>${escapeHtml(menu.nama.charAt(0).toUpperCase())}</span></div>`}
+            <div class="menu-photo-slot" data-menu-photo="${escapeHtml(menu.id)}"></div>
             <div class="card-body">
               <span class="badge">${escapeHtml(menu.kategori)}</span>
               <h3>${escapeHtml(menu.nama)}</h3>
               <div class="menu-card-actions"><span class="price">${formatRupiah(menu.harga)}</span>${menu.tersedia === false ? `<button class="primary" disabled>Habis</button>` : menuControls(menu)}</div>
             </div>
           </article>`).join("") : `<div class="card empty" style="grid-column:1/-1"><span class="empty-icon">🔎</span><strong>Menu tidak ditemukan</strong><p class="muted">Coba kata kunci atau kategori lain.</p></div>`;
+        grid.querySelectorAll("[data-menu-photo]").forEach((slot) => {
+          pasangFotoMenu(slot, menus.find((menu) => String(menu.id) === slot.dataset.menuPhoto));
+        });
         grid.querySelectorAll(".add-button").forEach((button) => {
           button.addEventListener("click", () => {
             const menu = tenant.menu.find((item) => item.id === button.dataset.id);
@@ -250,7 +274,7 @@
         <div class="cart-tenant-head"><strong>${escapeHtml(tenant.nama)}</strong><strong>${formatRupiah(subtotal)}</strong></div>
         ${tenant.items.map((item) => `
           <div class="cart-row">
-            <img class="cart-thumb" src="${item.gambar || ""}" alt="${escapeHtml(item.nama)}">
+            <div class="cart-thumb" data-cart-photo="${escapeHtml(item.id)}"></div>
             <div><strong>${escapeHtml(item.nama)}</strong><div class="muted">${formatRupiah(item.harga)}</div></div>
             <div class="qty-control">
               <button class="qty-button" data-id="${item.id}" data-delta="-1" aria-label="Kurangi ${escapeHtml(item.nama)}">−</button>
@@ -264,6 +288,27 @@
         </div>
       </section>`;
     }).join("");
+    const cartItems = Object.values(grouped).flatMap((tenant) => tenant.items);
+    groups.querySelectorAll("[data-cart-photo]").forEach((slot) => {
+      const item = cartItems.find((menu) => String(menu.id) === slot.dataset.cartPhoto);
+      slot.replaceChildren();
+      if (item && item.gambar) {
+        const image = document.createElement("img");
+        image.className = "cart-thumb";
+        image.alt = item.nama;
+        image.loading = "lazy";
+        image.referrerPolicy = "no-referrer";
+        image.onerror = () => {
+          slot.textContent = String(item.nama || "?").charAt(0).toUpperCase();
+          slot.className = "cart-thumb menu-photo-fallback";
+        };
+        image.src = item.gambar;
+        slot.appendChild(image);
+      } else if (item) {
+        slot.textContent = String(item.nama || "?").charAt(0).toUpperCase();
+        slot.className = "cart-thumb menu-photo-fallback";
+      }
+    });
     groups.querySelectorAll(".qty-button").forEach((button) => {
       button.addEventListener("click", () => {
         D.ubahQtyKeranjang(button.dataset.id, Number(button.dataset.delta));

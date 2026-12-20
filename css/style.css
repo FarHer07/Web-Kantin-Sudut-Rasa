@@ -90,6 +90,7 @@ textarea.field { min-height:82px; resize:vertical; }
 .menu-card { display:flex; flex-direction:column; height:100%; min-width:0; }
 .menu-card-photo { width:100%; aspect-ratio:4/3; height:auto; display:block; object-fit:cover; background:var(--green-soft); }
 .menu-photo-fallback { display:grid; place-items:center; color:var(--teal-tua); font-size:32px; font-weight:700; }
+[data-theme="gelap"] .menu-photo-fallback { color:var(--biru-muda); }
 .menu-card .card-body { display:flex; flex:1; flex-direction:column; gap:8px; min-width:0; padding:12px; }
 .menu-card h3 { font-size:17px; margin:0; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:46px; }
 .menu-card-actions { margin-top:auto; width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:nowrap; }
@@ -132,8 +133,12 @@ textarea.field { min-height:82px; resize:vertical; }
 .back-link { display:inline-block; margin-bottom:14px; color:var(--teal-tua); font-weight:700; }
 
 .payment-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
-.payment-option { padding:18px; text-align:left; }
+.payment-option { padding:18px; text-align:left; color:var(--text); background:var(--surface); }
+.payment-option strong { color:var(--text); }
+.payment-option .muted { color:var(--muted); }
+.payment-option:hover { background:var(--green-soft); border-color:var(--green); }
 .payment-option.selected { border:2px solid var(--teal-tua); }
+.payment-option.selected:hover { background:var(--green-soft); }
 .checkout-box { max-width:620px; margin:0 auto; text-align:center; }
 .qr-box { width:240px; height:240px; margin:18px auto; display:grid; place-items:center; background:white; border-radius:16px; }
 .order-code { font-size:clamp(42px,12vw,72px); letter-spacing:8px; font-weight:800; color:var(--teal-tua); }
@@ -184,11 +189,23 @@ textarea.field { min-height:82px; resize:vertical; }
 @keyframes tenant-blink { 50% { opacity:.25; } }
 .tenant-big { min-height:52px; width:100%; }
 .tenant-menu-list { display:grid; gap:10px; }
+.tenant-menu-toolbar { margin:16px 0 22px; }
+.tenant-menu-toolbar .tenant-big { width:auto; min-width:170px; }
 .tenant-menu-row { padding:14px; display:flex; justify-content:space-between; gap:12px; align-items:center; }
 .tenant-menu-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .tenant-menu-list.menu-grid { gap:16px; }
 .tenant-menu-list .tenant-menu-row { padding:0; display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch; height:100%; }
 .tenant-menu-list .tenant-menu-row .card-body { flex:1; }
+
+.menu-photo-slot { width:100%; }
+.menu-form-dialog { width:min(560px,calc(100% - 32px)); border:1px solid var(--border); border-radius:16px; background:var(--surface); color:var(--text); padding:20px; }
+.menu-form-dialog::backdrop { background:rgba(10,25,29,.55); }
+.menu-form-grid { display:grid; gap:12px; }
+.menu-form-grid label { display:grid; gap:6px; font-weight:700; }
+.menu-photo-preview { width:96px; height:72px; border-radius:12px; object-fit:cover; background:var(--green-soft); }
+.menu-photo-preview-fallback { display:grid; place-items:center; color:var(--teal-tua); font-size:28px; font-weight:700; }
+.menu-photo-error { color:var(--danger); font-weight:700; min-height:20px; }
+.menu-form-actions { display:flex; justify-content:flex-end; gap:8px; }
 
 @media (prefers-reduced-motion:reduce) {
   html { scroll-behavior:auto; }
@@ -221,6 +238,7 @@ textarea.field { min-height:82px; resize:vertical; }
   .tenant-board { grid-template-columns:1fr; gap:16px; }
   .tenant-column { max-height:60vh; }
   .tenant-summary { grid-template-columns:1fr; }
+  .tenant-menu-toolbar .tenant-big { width:100%; }
 }
 @media (max-width:420px) {
   .grid { grid-template-columns:1fr; }
